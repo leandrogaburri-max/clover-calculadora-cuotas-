@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Cuotas - Tarjetas</title>
+    <style>
+        :root {
+            --primary: #009ee3;
+            --bg: #f4f6f9;
+            --card-bg: #ffffff;
+            --text: #333333;
+            --text-light: #666666;
+            --border: #e0e0e0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            margin: 0;
+            color: var(--text);
+        }
+
+        .btn-config {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-light);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-bottom: 6px;
+        }
+
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 14px;
+            font-size: 1.2rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+            background: white;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        .results-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px;
+            background: #fafbfc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .cuotas-info {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .cuotas-detalle {
+            font-size: 0.82rem;
+            color: var(--text-light);
+            margin-top: 4px;
+        }
+
+        .costo-financiero {
+            color: #2b7a0b;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .cuota-contenedor {
+            text-align: right;
+        }
+
+        .cuota-valor {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: var(--text);
+        }
+
+        .total-final-detalle {
+            font-size: 0.82rem;
+            color: #555555;
+            margin-top: 4px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            box-sizing: border-box;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 400px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .table-config {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+
+        .table-config th, .table-config td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        .table-config input {
+            width: 80px;
+            padding: 6px;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Calculadora de Cuotas</h1>
+        <button class="btn-config" onclick="intentarAbrirConfig()" title="Configurar Tasas">⚙️</button>
+    </header>
+
+    <div class="card">
+        <div class="input-group">
+            <label for="monto">Monto a financiar ($)</label>
+            <input type="text" id="monto" placeholder="0" inputmode="decimal" oninput="normalizarYCalcular(this)">
+        </div>
+
+        <div id="resultados" class="results-list"></div>
+    </div>
+</div>
+
+<!-- Modal de Configuración Protegido -->
+<div class="modal" id="modalConfig">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Actualizar Tasas</h3>
+            <button onclick="cerrarModal()" style="background:none;border:none;font-size:1.2rem;cursor:pointer">✕</button>
+        </div>
+
+        <div class="input-group">
+            <label>Modo de ingreso de tasas</label>
+            <select id="tipoIngreso" onchange="cambiarTipoIngreso()">
+                <option value="porcentaje" selected>Como Porcentaje (ej: 8.22%)</option>
+                <option value="coeficiente">Como Coeficiente (ej: 1.0822)</option>
+            </select>
+        </div>
+
+        <h4>Tasa Directa por Cuota</h4>
+        <table class="table-config">
+            <thead>
+                <tr>
+                    <th>Cuotas</th>
+                    <th id="thValorLabel">Porcentaje (%)</th>
+                </tr>
+            </thead>
+            <tbody id="configBody"></tbody>
+        </table>
+
+        <button class="btn" onclick="guardarConfiguracion()">Guardar Cambios</button>
+    </div>
+</div>
+
+<script>
+    const PASSWORD_ADMIN = "1234";
+
+    let tasasData = [
+        { cuotas: 2, valor: 1.0822, tipo: 'porcentaje' },
+        { cuotas: 3, valor: 1.1084, tipo: 'porcentaje' },
+        { cuotas: 4, valor: 1.1352, tipo: 'porcentaje' },
+        { cuotas: 5, valor: 1.1626, tipo: 'porcentaje' },
+        { cuotas: 6, valor: 1.1905, tipo: 'porcentaje' },
+        { cuotas: 7, valor: 1.2416, tipo: 'porcentaje' },
+        { cuotas: 8, valor: 1.2742, tipo: 'porcentaje' },
+        { cuotas: 9, valor: 1.3076, tipo: 'porcentaje' },
+        { cuotas: 10, valor: 1.3418, tipo: 'porcentaje' },
+        { cuotas: 11, valor: 1.3767, tipo: 'porcentaje' },
+        { cuotas: 12, valor: 1.4125, tipo: 'porcentaje' }
+    ];
+
+    function normalizarYCalcular(input) {
+        input.value = input.value.replace(',', '.');
+        calcular();
+    }
+
+    function intentarAbrirConfig() {
+        let pass = prompt("Ingrese la contraseña de administrador:");
+        if (pass === PASSWORD_ADMIN) {
+            document.getElementById('modalConfig').style.display = 'flex';
+            cargarConfigUI();
+        } else if (pass !== null) {
+            alert("Contraseña incorrecta.");
+        }
+    }
+
+    function cerrarModal() {
+        document.getElementById('modalConfig').style.display = 'none';
+    }
+
+    function obtenerValorFormateado(item, tipoDestino) {
+        let porcentajeActual = (item.valor - 1) * 100;
+        if (tipoDestino === 'porcentaje') {
+            return Number(porcentajeActual.toFixed(4));
+        } else {
+            return Number(item.valor.toFixed(6));
+        }
+    }
+
+    function cambiarTipoIngreso() {
+        let tipoSelect = document.getElementById('tipoIngreso').value;
+        document.getElementById('thValorLabel').innerText =
+            tipoSelect === 'coeficiente' ? 'Coeficiente' : 'Porcentaje (%)';
+
+        tasasData.forEach((item, index) => {
+            let input = document.getElementById(`val_${index}`);
+            if (input) {
+                input.value = obtenerValorFormateado(item, tipoSelect);
+            }
+        });
+    }
+
+    function cargarConfigUI() {
+        let tipoSelect = document.getElementById('tipoIngreso').value;
+        document.getElementById('thValorLabel').innerText =
+            tipoSelect === 'coeficiente' ? 'Coeficiente' : 'Porcentaje (%)';
+
+        const tbody = document.getElementById('configBody');
+        tbody.innerHTML = '';
+
+        tasasData.forEach((item, index) => {
+            let valMostrar = obtenerValorFormateado(item, tipoSelect);
+            tbody.innerHTML += `
+                <tr>
+                    <td><b>${item.cuotas} cuotas</b></td>
+                    <td><input type="number" step="any" id="val_${index}" value="${valMostrar}"></td>
+                </tr>
+            `;
+        });
+    }
+
+    function guardarConfiguracion() {
+        let tipoSelect = document.getElementById('tipoIngreso').value;
+        tasasData.forEach((item, index) => {
+            let val = parseFloat(document.getElementById(`val_${index}`).value);
+            if (!isNaN(val)) {
+                if (tipoSelect === 'porcentaje') {
+                    item.valor = 1 + (val / 100);
+                    item.tipo = 'porcentaje';
+                } else {
+                    item.valor = val;
+                    item.tipo = 'coeficiente';
+                }
+            }
+        });
+        cerrarModal();
+        calcular();
+    }
+
+    function calcular() {
+        const montoInput = document.getElementById('monto').value.replace(',', '.');
+        const monto = parseFloat(montoInput);
+        const contenedor = document.getElementById('resultados');
+
+        if (!monto || monto <= 0 || isNaN(monto)) {
+            contenedor.innerHTML = '<div style="text-align:center; color:#888; padding:20px;">Ingresa un monto para ver las cuotas</div>';
+            return;
+        }
+
+        let html = '';
+
+        tasasData.forEach(item => {
+            let totalConInteres = monto * item.valor;
+            let recargoFinanciero = totalConInteres - monto;
+            let valorCuota = totalConInteres / item.cuotas;
+
+            html += `
+                <div class="result-item">
+                    <div>
+                        <div class="cuotas-info">
+                            ${item.cuotas} Cuotas
+                        </div>
+                        <div class="cuotas-detalle">
+                            Costo financiero: <span class="costo-financiero">+$${recargoFinanciero.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                    </div>
+                    <div class="cuota-contenedor">
+                        <div class="cuota-valor">
+                            $${valorCuota.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                        </div>
+                        <div class="total-final-detalle">
+                            Total: $${totalConInteres.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        contenedor.innerHTML = html;
+    }
+
+    calcular();
+</script>
+
+</body>
+</html>
